@@ -1,1411 +1,1649 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>围棋 · Go · 바둑</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Noto+Serif+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>围棋 - Go</title>
 <style>
-  :root {
-    --cream: #FFF8F2;
-    --blush: #F9C5D1;
-    --rose: #E8A0B0;
-    --lavender: #D4B8E0;
-    --lavender-light: #EDE0F5;
-    --mint: #B8DDD5;
-    --mint-light: #D6EFE9;
-    --peach: #FDDBC5;
-    --peach-dark: #F5C4A0;
-    --mauve: #C9A9C0;
-    --text-dark: #5A3D4A;
-    --text-mid: #8C6B78;
-    --text-light: #B89BA5;
-    --board-bg: #F2D9B8;
-    --board-line: #C8A882;
-    --board-dark: #D4BA90;
-    --shadow-soft: 0 8px 32px rgba(180,140,160,0.18);
-    --shadow-card: 0 4px 20px rgba(180,140,160,0.14);
-    --radius-lg: 24px;
-    --radius-md: 16px;
-    --radius-sm: 10px;
-  }
+:root {
+  --bg: #f5f5f7;
+  --surface: rgba(255,255,255,0.72);
+  --surface-solid: #ffffff;
+  --border: rgba(0,0,0,0.08);
+  --text: #1d1d1f;
+  --text-secondary: #86868b;
+  --accent: #007aff;
+  --accent-hover: #0062cc;
+  --danger: #ff3b30;
+  --danger-hover: #d6302a;
+  --success: #34c759;
+  --board-bg: #e8c87e;
+  --board-line: #3d2b1f;
+  --stone-black: #1a1a1a;
+  --stone-white: #f0f0f0;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif;
+  --transition: 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body {
-    min-height: 100vh;
-    background: linear-gradient(135deg, #FFF0F5 0%, #F5EEFF 30%, #EAF6F3 60%, #FFF5EE 100%);
-    font-family: 'Noto Serif SC', 'Playfair Display', serif;
-    color: var(--text-dark);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: hidden;
-  }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
 
-  /* Decorative blobs */
-  body::before {
-    content: '';
-    position: fixed;
-    width: 500px; height: 500px;
-    background: radial-gradient(circle, rgba(212,184,224,0.25) 0%, transparent 70%);
-    top: -100px; left: -150px;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 0;
-  }
-  body::after {
-    content: '';
-    position: fixed;
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, rgba(184,221,213,0.22) 0%, transparent 70%);
-    bottom: -80px; right: -100px;
-    border-radius: 50%;
-    pointer-events: none;
-    z-index: 0;
-  }
+/* Header */
+.header {
+  width: 100%;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+.header-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-left: 8px;
+  align-self: flex-end;
+  margin-bottom: 2px;
+}
 
-  /* Header */
-  .header {
-    text-align: center;
-    padding: 32px 20px 16px;
-    position: relative;
-    z-index: 1;
-  }
-  .header h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.6rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, var(--rose) 0%, var(--lavender) 50%, var(--mint) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: 4px;
-    margin-bottom: 4px;
-  }
-  .header p {
-    font-size: 0.82rem;
-    color: var(--text-light);
-    letter-spacing: 3px;
-    font-weight: 300;
-  }
+/* Main Layout */
+.main {
+  display: flex;
+  gap: 20px;
+  padding: 0 20px 24px;
+  max-width: 1200px;
+  width: 100%;
+  justify-content: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
 
-  /* Main layout */
-  .main {
-    display: flex;
-    gap: 20px;
-    padding: 10px 24px 30px;
-    align-items: flex-start;
-    justify-content: center;
-    position: relative;
-    z-index: 1;
-    flex-wrap: wrap;
-    max-width: 1200px;
-    width: 100%;
-  }
+/* Card Style */
+.card {
+  background: var(--surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
 
-  /* Cards */
-  .card {
-    background: rgba(255,255,255,0.72);
-    backdrop-filter: blur(16px);
-    border-radius: var(--radius-lg);
-    border: 1px solid rgba(255,255,255,0.85);
-    box-shadow: var(--shadow-card);
-    padding: 20px;
-  }
+/* Board Section */
+.board-section {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 
-  /* Left panel */
-  .left-panel { width: 210px; display: flex; flex-direction: column; gap: 14px; }
+.board-container {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
 
-  .panel-title {
-    font-size: 0.68rem;
-    letter-spacing: 2.5px;
-    color: var(--text-light);
-    text-transform: uppercase;
-    margin-bottom: 10px;
-    font-weight: 400;
-  }
+#board-canvas {
+  display: block;
+  cursor: pointer;
+  touch-action: none;
+}
 
-  /* Rules selector */
-  .rules-group { display: flex; flex-direction: column; gap: 8px; }
-  .rule-btn {
-    padding: 9px 14px;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid transparent;
-    background: rgba(212,184,224,0.12);
-    color: var(--text-mid);
-    font-size: 0.82rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.25s;
-    text-align: left;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .rule-btn:hover { background: rgba(212,184,224,0.22); }
-  .rule-btn.active {
-    background: linear-gradient(135deg, rgba(212,184,224,0.35), rgba(249,197,209,0.3));
-    border-color: var(--lavender);
-    color: var(--text-dark);
-    font-weight: 500;
-  }
-  .rule-flag { font-size: 1rem; }
+/* Info Bar */
+.info-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 12px 4px;
+  margin-top: 12px;
+}
 
-  /* Board size */
-  .size-group { display: flex; gap: 6px; }
-  .size-btn {
-    flex: 1;
-    padding: 8px 4px;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid transparent;
-    background: rgba(184,221,213,0.12);
-    color: var(--text-mid);
-    font-size: 0.78rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.25s;
-    text-align: center;
-  }
-  .size-btn:hover { background: rgba(184,221,213,0.22); }
-  .size-btn.active {
-    background: linear-gradient(135deg, rgba(184,221,213,0.4), rgba(253,219,197,0.3));
-    border-color: var(--mint);
-    color: var(--text-dark);
-    font-weight: 600;
-  }
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  transition: var(--transition);
+}
+.player-info.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0,122,255,0.15);
+}
+.player-stone {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+.player-stone.black { background: var(--stone-black); }
+.player-stone.white { background: var(--stone-white); border: 1px solid rgba(0,0,0,0.1); }
+.player-name { font-size: 14px; font-weight: 500; }
+.player-captures { font-size: 12px; color: var(--text-secondary); }
 
-  /* Komi */
-  .komi-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .komi-label { font-size: 0.78rem; color: var(--text-mid); }
-  .komi-input {
-    width: 70px;
-    padding: 6px 10px;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid var(--lavender);
-    background: rgba(255,255,255,0.6);
-    font-size: 0.82rem;
-    font-family: inherit;
-    color: var(--text-dark);
-    text-align: center;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .komi-input:focus { border-color: var(--rose); }
+/* Center Status */
+.status-center {
+  text-align: center;
+}
+.status-text {
+  font-size: 14px;
+  font-weight: 500;
+}
+.turn-indicator {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.turn-indicator.black { background: var(--stone-black); }
+.turn-indicator.white { background: var(--stone-white); border: 1px solid rgba(0,0,0,0.2); }
 
-  /* Handicap */
-  .handicap-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .handicap-label { font-size: 0.78rem; color: var(--text-mid); }
-  .handicap-select {
-    padding: 6px 10px;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid var(--lavender);
-    background: rgba(255,255,255,0.6);
-    font-size: 0.82rem;
-    font-family: inherit;
-    color: var(--text-dark);
-    outline: none;
-    cursor: pointer;
-  }
+/* Sidebar */
+.sidebar {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 
-  /* Players */
-  .player-card {
-    border-radius: var(--radius-md);
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    transition: all 0.3s;
-  }
-  .player-card.black-player {
-    background: linear-gradient(135deg, rgba(90,61,74,0.08), rgba(90,61,74,0.04));
-    border: 1.5px solid rgba(90,61,74,0.12);
-  }
-  .player-card.white-player {
-    background: linear-gradient(135deg, rgba(249,197,209,0.18), rgba(212,184,224,0.12));
-    border: 1.5px solid rgba(212,184,224,0.3);
-  }
-  .player-card.active-player {
-    box-shadow: 0 0 0 2px var(--blush), 0 4px 16px rgba(200,140,160,0.2);
-  }
-  .player-stone {
-    width: 22px; height: 22px;
-    border-radius: 50%;
-    display: inline-block;
-    flex-shrink: 0;
-    position: relative;
-  }
-  .player-stone.black {
-    background: radial-gradient(circle at 35% 35%, #6b5360, #1a0f15);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4), inset 0 1px 3px rgba(255,255,255,0.15);
-  }
-  .player-stone.white {
-    background: radial-gradient(circle at 35% 35%, #fff9fb, #e8d5dc);
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2), inset 0 1px 3px rgba(255,255,255,0.8);
-  }
-  .player-info { display: flex; align-items: center; gap: 10px; }
-  .player-name { font-size: 0.88rem; font-weight: 500; color: var(--text-dark); }
-  .player-caption { font-size: 0.7rem; color: var(--text-light); }
-  .capture-count {
-    font-size: 0.78rem;
-    color: var(--text-mid);
-    margin-top: 2px;
-  }
-  .turn-indicator {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--rose);
-    animation: pulse 1.2s ease-in-out infinite;
-    margin-left: auto;
-  }
-  @keyframes pulse {
-    0%,100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.4); opacity: 0.7; }
-  }
+.panel {
+  padding: 16px;
+}
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
 
-  /* Timer */
-  .timer {
-    font-size: 1.4rem;
-    font-weight: 600;
-    color: var(--text-dark);
-    text-align: center;
-    letter-spacing: 2px;
-  }
-  .timer-label { font-size: 0.68rem; color: var(--text-light); text-align: center; letter-spacing: 1px; }
+/* Game Info */
+.game-info {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.info-item {
+  text-align: center;
+  padding: 10px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+.info-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.info-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
-  /* Right panel */
-  .right-panel { width: 210px; display: flex; flex-direction: column; gap: 14px; }
+/* Buttons */
+.btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+button {
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 10px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active { transform: scale(0.97); }
 
-  /* Action buttons */
-  .action-btn {
-    width: 100%;
-    padding: 11px 16px;
-    border-radius: var(--radius-sm);
-    border: none;
-    font-family: inherit;
-    font-size: 0.82rem;
-    cursor: pointer;
-    transition: all 0.25s;
-    font-weight: 500;
-    letter-spacing: 0.5px;
-  }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--rose), var(--lavender));
-    color: white;
-    box-shadow: 0 4px 14px rgba(200,140,160,0.35);
-  }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(200,140,160,0.45); }
-  .btn-secondary {
-    background: rgba(184,221,213,0.25);
-    color: var(--text-mid);
-    border: 1.5px solid rgba(184,221,213,0.5);
-  }
-  .btn-secondary:hover { background: rgba(184,221,213,0.4); }
-  .btn-danger {
-    background: rgba(249,197,209,0.3);
-    color: var(--rose);
-    border: 1.5px solid rgba(249,197,209,0.6);
-  }
-  .btn-danger:hover { background: rgba(249,197,209,0.5); }
-  .btn-warn {
-    background: rgba(253,219,197,0.35);
-    color: var(--peach-dark);
-    border: 1.5px solid rgba(253,219,197,0.6);
-  }
-  .btn-warn:hover { background: rgba(253,219,197,0.55); }
-  .action-btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+.btn-primary:hover { background: var(--accent-hover); }
 
-  /* Move list */
-  .move-list {
-    max-height: 180px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 0.72rem;
-    scrollbar-width: thin;
-    scrollbar-color: var(--blush) transparent;
-  }
-  .move-item {
-    display: flex;
-    gap: 8px;
-    padding: 4px 6px;
-    border-radius: 6px;
-    color: var(--text-mid);
-    align-items: center;
-  }
-  .move-item:nth-child(even) { background: rgba(212,184,224,0.07); }
-  .move-num { color: var(--text-light); width: 22px; text-align: right; }
-  .move-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .move-dot.b { background: #3a2530; }
-  .move-dot.w { background: #dcc8d0; border: 1px solid #bba0ac; }
-  .move-coord { flex: 1; }
+.btn-secondary {
+  background: var(--bg);
+  color: var(--text);
+}
+.btn-secondary:hover { background: rgba(0,0,0,0.06); }
 
-  /* Score display */
-  .score-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .score-item {
-    background: rgba(255,255,255,0.5);
-    border-radius: var(--radius-sm);
-    padding: 10px;
-    text-align: center;
-  }
-  .score-label { font-size: 0.65rem; color: var(--text-light); letter-spacing: 1px; margin-bottom: 4px; }
-  .score-value { font-size: 1.1rem; font-weight: 600; color: var(--text-dark); }
-  .score-value.black { color: #3a2530; }
-  .score-value.white { color: var(--mauve); }
+.btn-danger {
+  background: var(--danger);
+  color: white;
+}
+.btn-danger:hover { background: var(--danger-hover); }
 
-  /* Board container */
-  .board-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
+.btn-full { grid-column: 1 / -1; }
 
-  .board-container {
-    position: relative;
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    background: linear-gradient(145deg, #f5dcba, #eed5a8);
-    box-shadow:
-      0 12px 40px rgba(140,100,60,0.25),
-      inset 0 1px 0 rgba(255,255,255,0.4),
-      inset 0 -1px 0 rgba(0,0,0,0.06);
-    border: 1px solid rgba(255,255,255,0.5);
-  }
+/* Move History */
+.history-list {
+  max-height: 200px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,0,0,0.15) transparent;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.history-item:nth-child(odd) { background: var(--bg); }
+.history-item .move-num {
+  width: 28px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.history-item .move-stone {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+.history-item .move-stone.black { background: var(--stone-black); }
+.history-item .move-stone.white { background: var(--stone-white); border: 1px solid rgba(0,0,0,0.15); }
+.history-item .move-coord { color: var(--text-secondary); }
+.history-item .move-pass { color: var(--accent); font-weight: 500; }
 
-  #goCanvas {
-    display: block;
-    cursor: pointer;
-    border-radius: 4px;
-  }
+/* Settings Panel */
+.settings { display: flex; flex-direction: column; gap: 14px; }
+.setting-item { display: flex; justify-content: space-between; align-items: center; }
+.setting-label { font-size: 14px; }
+.setting-control select, .setting-control input {
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-solid);
+  color: var(--text);
+  outline: none;
+}
 
-  /* Status bar */
-  .status-bar {
-    text-align: center;
-    font-size: 0.8rem;
-    color: var(--text-mid);
-    padding: 8px 20px;
-    border-radius: var(--radius-sm);
-    background: rgba(255,255,255,0.5);
-    letter-spacing: 0.5px;
-    min-width: 300px;
-  }
-  .status-bar.warning { color: var(--rose); }
+/* Toggle Switch */
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 26px;
+}
+.toggle input { display: none; }
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.12);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 22px; height: 22px;
+  left: 2px; top: 2px;
+  background: white;
+  border-radius: 50%;
+  transition: var(--transition);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle input:checked + .toggle-slider {
+  background: var(--success);
+}
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+}
 
-  /* Coord labels */
-  .coord-labels {
-    display: flex;
-    justify-content: center;
-    font-size: 0.65rem;
-    color: var(--text-light);
-    letter-spacing: 1px;
-    user-select: none;
-  }
+/* Modal Overlay */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.modal-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.modal {
+  background: var(--surface-solid);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 28px;
+  max-width: 360px;
+  width: 90%;
+  transform: scale(0.95);
+  transition: transform 0.25s ease;
+  text-align: center;
+}
+.modal-overlay.visible .modal {
+  transform: scale(1);
+}
+.modal h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.modal p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.modal .score-detail {
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.score-row:not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
+.score-row.total {
+  font-weight: 600;
+  font-size: 15px;
+  padding-top: 10px;
+}
+.score-row .winner {
+  color: var(--accent);
+}
+.modal-btns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
 
-  /* Modal overlay */
-  .modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(200,170,190,0.35);
-    backdrop-filter: blur(8px);
-    z-index: 1000;
-    align-items: center;
-    justify-content: center;
-  }
-  .modal-overlay.show { display: flex; }
-  .modal {
-    background: rgba(255,255,255,0.92);
-    border-radius: var(--radius-lg);
-    padding: 36px;
-    max-width: 420px;
-    width: 90%;
-    box-shadow: 0 20px 60px rgba(180,120,150,0.3);
-    border: 1px solid rgba(255,255,255,0.9);
-    text-align: center;
-    animation: modalIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  @keyframes modalIn {
-    from { transform: scale(0.85) translateY(20px); opacity: 0; }
-    to { transform: scale(1) translateY(0); opacity: 1; }
-  }
-  .modal h2 {
-    font-family: 'Playfair Display', serif;
-    font-size: 1.8rem;
-    background: linear-gradient(135deg, var(--rose), var(--lavender));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 8px;
-  }
-  .modal p {
-    font-size: 0.88rem;
-    color: var(--text-mid);
-    margin-bottom: 20px;
-    line-height: 1.7;
-  }
-  .modal-scores {
-    display: flex;
-    gap: 16px;
-    justify-content: center;
-    margin-bottom: 24px;
-  }
-  .modal-score-box {
-    padding: 16px 24px;
-    border-radius: var(--radius-md);
-    text-align: center;
-    flex: 1;
-  }
-  .modal-score-box.black { background: linear-gradient(135deg, rgba(90,61,74,0.1), rgba(90,61,74,0.05)); border: 1.5px solid rgba(90,61,74,0.15); }
-  .modal-score-box.white { background: linear-gradient(135deg, rgba(212,184,224,0.2), rgba(249,197,209,0.15)); border: 1.5px solid rgba(212,184,224,0.3); }
-  .modal-score-box .s-label { font-size: 0.68rem; color: var(--text-light); letter-spacing: 1.5px; margin-bottom: 6px; }
-  .modal-score-box .s-val { font-size: 2rem; font-weight: 600; color: var(--text-dark); }
-  .modal-winner { font-size: 1.1rem; font-weight: 500; color: var(--text-dark); margin-bottom: 24px; }
-  .modal-btns { display: flex; gap: 12px; justify-content: center; }
-  .modal-btns .action-btn { flex: 1; }
+/* Ko Warning */
+.warning-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: var(--surface-solid);
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 999;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.warning-toast.show {
+  transform: translateX(-50%) translateY(0);
+}
 
-  /* Responsive */
-  @media (max-width: 860px) {
-    .left-panel, .right-panel { width: 100%; flex-direction: row; flex-wrap: wrap; }
-    .left-panel .card, .right-panel .card { flex: 1; min-width: 150px; }
-    .main { flex-direction: column; align-items: center; padding: 10px 12px; }
-  }
+/* Responsive */
+@media (max-width: 768px) {
+  .main { flex-direction: column; align-items: center; }
+  .sidebar { width: 100%; max-width: 400px; flex-direction: row; flex-wrap: wrap; }
+  .sidebar .panel { flex: 1; min-width: 200px; }
+}
 </style>
 </head>
 <body>
 
 <div class="header">
-  <h1>围 棋 · Go · 바둑</h1>
-  <p>THE ANCIENT GAME OF STRATEGY</p>
+  <h1>围棋</h1>
+  <span class="header-subtitle">Chinese Rules</span>
 </div>
 
 <div class="main">
-
-  <!-- Left Panel -->
-  <div class="left-panel">
-
-    <!-- Rules -->
-    <div class="card">
-      <div class="panel-title">规则 · Rules</div>
-      <div class="rules-group">
-        <button class="rule-btn active" onclick="setRules('chinese')" id="btn-chinese">
-          <span class="rule-flag">🇨🇳</span> 中国规则
-        </button>
-        <button class="rule-btn" onclick="setRules('japanese')" id="btn-japanese">
-          <span class="rule-flag">🇯🇵</span> 日本规则
-        </button>
-        <button class="rule-btn" onclick="setRules('korean')" id="btn-korean">
-          <span class="rule-flag">🇰🇷</span> 韩国规则
-        </button>
-      </div>
-    </div>
-
-    <!-- Board Size -->
-    <div class="card">
-      <div class="panel-title">棋盘 · Board</div>
-      <div class="size-group">
-        <button class="size-btn" onclick="setSize(9)" id="btn-9">9×9</button>
-        <button class="size-btn" onclick="setSize(13)" id="btn-13">13×13</button>
-        <button class="size-btn active" onclick="setSize(19)" id="btn-19">19×19</button>
-      </div>
-    </div>
-
-    <!-- Settings -->
-    <div class="card">
-      <div class="panel-title">设置 · Settings</div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <div class="komi-row">
-          <span class="komi-label">贴目 Komi</span>
-          <input class="komi-input" type="number" id="komiInput" value="7.5" step="0.5" min="0" max="15" onchange="komi=parseFloat(this.value)||7.5">
-        </div>
-        <div class="handicap-row">
-          <span class="handicap-label">让子 Handicap</span>
-          <select class="handicap-select" id="handicapSelect" onchange="handicap=parseInt(this.value)">
-            <option value="0">无</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Players -->
-    <div class="card">
-      <div class="panel-title">对局 · Players</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <div class="player-card black-player" id="blackCard">
-          <div class="player-info">
-            <span class="player-stone black"></span>
-            <div>
-              <div class="player-name">黑方 Black</div>
-              <div class="player-caption">先行 · First</div>
-            </div>
-            <span class="turn-indicator" id="blackIndicator"></span>
-          </div>
-          <div class="capture-count" id="blackCaptures">提子: 0 枚</div>
-        </div>
-        <div class="player-card white-player" id="whiteCard">
-          <div class="player-info">
-            <span class="player-stone white"></span>
-            <div>
-              <div class="player-name">白方 White</div>
-              <div class="player-caption">后行 · Second</div>
-            </div>
-            <span class="turn-indicator" id="whiteIndicator" style="display:none"></span>
-          </div>
-          <div class="capture-count" id="whiteCaptures">提子: 0 枚</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Timer -->
-    <div class="card" style="text-align:center">
-      <div class="panel-title">计时 · Timer</div>
-      <div class="timer" id="timerDisplay">00:00</div>
-      <div class="timer-label" id="timerLabel" style="margin-top:4px">游戏进行中</div>
-    </div>
-
-  </div>
-
-  <!-- Board -->
-  <div class="board-wrapper">
+  <!-- Board Section -->
+  <div class="board-section">
     <div class="board-container">
-      <canvas id="goCanvas"></canvas>
+      <canvas id="board-canvas"></canvas>
     </div>
-    <div class="status-bar" id="statusBar">黑方落子 · Black to play</div>
+    <div class="info-bar">
+      <div class="player-info" id="black-info">
+        <div class="player-stone black"></div>
+        <div>
+          <div class="player-name" id="black-name">黑方</div>
+          <div class="player-captures">提子: <span id="black-captures">0</span></div>
+        </div>
+      </div>
+      <div class="status-center">
+        <div class="status-text">
+          <span class="turn-indicator black" id="turn-dot"></span>
+          <span id="status-text">黑方落子</span>
+        </div>
+      </div>
+      <div class="player-info" id="white-info">
+        <div class="player-stone white"></div>
+        <div>
+          <div class="player-name" id="white-name">白方</div>
+          <div class="player-captures">提子: <span id="white-captures">0</span></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Right Panel -->
-  <div class="right-panel">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <!-- Game Info -->
+    <div class="card panel">
+      <div class="panel-title">对局信息</div>
+      <div class="game-info">
+        <div class="info-item">
+          <div class="info-label">手数</div>
+          <div class="info-value" id="move-count">0</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">棋盘</div>
+          <div class="info-value" id="board-size-label">19×19</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">贴目</div>
+          <div class="info-value">7.5</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">模式</div>
+          <div class="info-value" id="mode-label">双人对弈</div>
+        </div>
+      </div>
+    </div>
 
     <!-- Actions -->
-    <div class="card">
-      <div class="panel-title">操作 · Actions</div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="action-btn btn-primary" onclick="startNewGame()">新局 New Game</button>
-        <button class="action-btn btn-secondary" onclick="passMove()">虚手 Pass</button>
-        <button class="action-btn btn-warn" onclick="undoMove()">悔棋 Undo</button>
-        <button class="action-btn btn-danger" onclick="resignGame()">投降 Resign</button>
-        <button class="action-btn btn-secondary" onclick="countScore()">计算得分</button>
-      </div>
-    </div>
-
-    <!-- Score -->
-    <div class="card">
-      <div class="panel-title">得分 · Score</div>
-      <div class="score-grid">
-        <div class="score-item">
-          <div class="score-label">BLACK</div>
-          <div class="score-value black" id="scoreBlack">—</div>
+    <div class="card panel">
+      <div class="panel-title">操作</div>
+      <div class="btn-group">
+        <button class="btn-primary btn-full" id="btn-pass">停一手</button>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-undo">悔棋</button>
+          <button class="btn-danger" id="btn-resign">认负</button>
         </div>
-        <div class="score-item">
-          <div class="score-label">WHITE</div>
-          <div class="score-value white" id="scoreWhite">—</div>
-        </div>
-        <div class="score-item">
-          <div class="score-label">KOMI</div>
-          <div class="score-value" id="scoreKomi" style="color:var(--mauve)">7.5</div>
-        </div>
-        <div class="score-item">
-          <div class="score-label">MOVES</div>
-          <div class="score-value" id="scoreMoves" style="color:var(--text-mid)">0</div>
-        </div>
+        <button class="btn-secondary btn-full" id="btn-new">新对局</button>
       </div>
     </div>
 
     <!-- Move History -->
-    <div class="card">
-      <div class="panel-title">棋谱 · Moves</div>
-      <div class="move-list" id="moveList"></div>
-    </div>
-
-    <!-- Rules Info -->
-    <div class="card" id="rulesInfo">
-      <div class="panel-title">规则说明</div>
-      <div id="rulesText" style="font-size:0.72rem;color:var(--text-mid);line-height:1.8">
-        <strong>中国规则：</strong><br>
-        · 数地法（地 + 子）<br>
-        · 贴目 7.5<br>
-        · 禁止自杀<br>
-        · 劫争规则
+    <div class="card panel">
+      <div class="panel-title">手数记录</div>
+      <div class="history-list" id="history-list">
+        <div style="text-align:center;color:var(--text-secondary);font-size:13px;padding:20px 0;">
+          暂无落子
+        </div>
       </div>
     </div>
 
+    <!-- Settings -->
+    <div class="card panel">
+      <div class="panel-title">设置</div>
+      <div class="settings">
+        <div class="setting-item">
+          <span class="setting-label">棋盘大小</span>
+          <div class="setting-control">
+            <select id="size-select">
+              <option value="9">9 × 9</option>
+              <option value="13">13 × 13</option>
+              <option value="19" selected>19 × 19</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">AI 对手</span>
+          <label class="toggle">
+            <input type="checkbox" id="ai-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-item" id="ai-color-setting" style="display:none;">
+          <span class="setting-label">执</span>
+          <div class="setting-control">
+            <select id="ai-color">
+              <option value="white">执白 (AI 白方)</option>
+              <option value="black">执黑 (AI 黑方)</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-item" id="ai-level-setting" style="display:none;">
+          <span class="setting-label">AI 难度</span>
+          <div class="setting-control">
+            <select id="ai-level">
+              <option value="1">入门</option>
+              <option value="2" selected>中级</option>
+              <option value="3">高级</option>
+            </select>
+          </div>
+        </div>
+        <div class="setting-item">
+          <span class="setting-label">显示手数编号</span>
+          <label class="toggle">
+            <input type="checkbox" id="show-numbers">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
-<!-- Result Modal -->
-<div class="modal-overlay" id="modalOverlay">
+<!-- Score Modal -->
+<div class="modal-overlay" id="score-modal">
   <div class="modal">
-    <h2 id="modalTitle">对局结束</h2>
-    <p id="modalDesc">恭喜！</p>
-    <div class="modal-scores">
-      <div class="modal-score-box black">
-        <div class="s-label">⚫ BLACK</div>
-        <div class="s-val" id="modalBlack">—</div>
-      </div>
-      <div class="modal-score-box white">
-        <div class="s-label">⚪ WHITE</div>
-        <div class="s-val" id="modalWhite">—</div>
-      </div>
-    </div>
-    <div class="modal-winner" id="modalWinner"></div>
+    <h2>对局结束</h2>
+    <p id="score-result">计算中...</p>
+    <div class="score-detail" id="score-detail"></div>
     <div class="modal-btns">
-      <button class="action-btn btn-primary" onclick="startNewGame();closeModal()">新局</button>
-      <button class="action-btn btn-secondary" onclick="closeModal()">查看棋局</button>
+      <button class="btn-secondary" id="btn-review">继续查看</button>
+      <button class="btn-primary" id="btn-new-game">新对局</button>
     </div>
   </div>
 </div>
+
+<!-- Warning Toast -->
+<div class="warning-toast" id="warning"></div>
 
 <script>
-// ─── GAME STATE ───────────────────────────────────────────────────
-let boardSize = 19;
-let board = [];
-let currentPlayer = 1; // 1=black, 2=white
-let captures = {1: 0, 2: 0};
-let koPoint = null; // {r, c}
-let lastBoardState = null;
-let moveHistory = []; // {board, player, captures, ko, coord}
-let passCount = 0;
-let gameOver = false;
-let rules = 'chinese';
-let komi = 7.5;
-let handicap = 0;
-let moveCount = 0;
-let timer = 0;
-let timerInterval = null;
-let hoverPos = null;
-
-// Canvas setup
-const canvas = document.getElementById('goCanvas');
-const ctx = canvas.getContext('2d');
-
-const CELL_SIZE_MAP = { 9: 44, 13: 38, 19: 32 };
-let CELL = 32;
-let MARGIN = 40;
-let STONE_R;
-
-// ─── HANDICAP POSITIONS ───────────────────────────────────────────
-const HANDICAP_POS = {
-  19: {
-    2: [[3,15],[15,3]],
-    3: [[3,15],[15,3],[15,15]],
-    4: [[3,3],[3,15],[15,3],[15,15]],
-    5: [[3,3],[3,15],[9,9],[15,3],[15,15]],
-    6: [[3,3],[3,9],[3,15],[15,3],[15,9],[15,15]],
-    7: [[3,3],[3,9],[3,15],[9,9],[15,3],[15,9],[15,15]],
-    8: [[3,3],[3,9],[3,15],[9,3],[9,15],[15,3],[15,9],[15,15]],
-    9: [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]]
-  },
-  13: {
-    2: [[3,9],[9,3]],
-    3: [[3,9],[9,3],[9,9]],
-    4: [[3,3],[3,9],[9,3],[9,9]],
-    5: [[3,3],[3,9],[6,6],[9,3],[9,9]],
-    9: [[3,3],[3,6],[3,9],[6,3],[6,6],[6,9],[9,3],[9,6],[9,9]]
-  },
-  9: {
-    2: [[2,6],[6,2]],
-    3: [[2,6],[6,2],[6,6]],
-    4: [[2,2],[2,6],[6,2],[6,6]],
-    5: [[2,2],[2,6],[4,4],[6,2],[6,6]]
+// ============================================================
+// Go Game Engine — Chinese Rules (Area Scoring)
+// ============================================================
+class GoGame {
+  constructor(size = 19) {
+    this.size = size;
+    this.reset();
   }
-};
 
-// ─── INIT ─────────────────────────────────────────────────────────
-function initBoard() {
-  board = Array.from({length: boardSize}, () => new Array(boardSize).fill(0));
-  captures = {1: 0, 2: 0};
-  koPoint = null;
-  lastBoardState = null;
-  moveHistory = [];
-  passCount = 0;
-  gameOver = false;
-  moveCount = 0;
-  currentPlayer = 1;
-  hoverPos = null;
+  reset() {
+    const n = this.size;
+    this.board = Array.from({ length: n }, () => Array(n).fill(0));
+    this.currentPlayer = 1; // 1=black, 2=white
+    this.captures = { 1: 0, 2: 0 }; // stones captured BY each player
+    this.history = []; // stack of {board, player, captures, lastMove, ko}
+    this.koPoint = null; // forbidden ko point for next move
+    this.consecutivePasses = 0;
+    this.gameOver = false;
+    this.moveCount = 0;
+    this.moveHistory = []; // list of moves for display
+    this.lastMove = null; // {row, col} or null
+    this.winner = null;
+    this.scoreResult = null;
+  }
 
-  // Place handicap stones
-  if (handicap >= 2 && HANDICAP_POS[boardSize] && HANDICAP_POS[boardSize][handicap]) {
-    HANDICAP_POS[boardSize][handicap].forEach(([r, c]) => {
-      board[r][c] = 1;
+  clone() {
+    const g = new GoGame(this.size);
+    g.board = this.board.map(r => [...r]);
+    g.currentPlayer = this.currentPlayer;
+    g.captures = { ...this.captures };
+    g.koPoint = this.koPoint ? { ...this.koPoint } : null;
+    g.consecutivePasses = this.consecutivePasses;
+    g.gameOver = this.gameOver;
+    g.moveCount = this.moveCount;
+    g.lastMove = this.lastMove ? { ...this.lastMove } : null;
+    return g;
+  }
+
+  isValid(r, c) {
+    return r >= 0 && r < this.size && c >= 0 && c < this.size;
+  }
+
+  getGroup(r, c) {
+    const color = this.board[r][c];
+    if (color === 0) return null;
+    const group = [];
+    const liberties = new Set();
+    const visited = new Set();
+    const stack = [[r, c]];
+    while (stack.length > 0) {
+      const [cr, cc] = stack.pop();
+      const key = cr * this.size + cc;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      group.push([cr, cc]);
+      for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+        const nr = cr + dr, nc = cc + dc;
+        if (!this.isValid(nr, nc)) continue;
+        const nk = nr * this.size + nc;
+        if (this.board[nr][nc] === 0) {
+          liberties.add(nk);
+        } else if (this.board[nr][nc] === color && !visited.has(nk)) {
+          stack.push([nr, nc]);
+        }
+      }
+    }
+    return { stones: group, liberties: liberties.size };
+  }
+
+  removeGroup(stones) {
+    for (const [r, c] of stones) {
+      this.board[r][c] = 0;
+    }
+    return stones.length;
+  }
+
+  tryMove(r, c) {
+    if (this.gameOver) return { ok: false, reason: 'game_over' };
+    if (!this.isValid(r, c)) return { ok: false, reason: 'invalid' };
+    if (this.board[r][c] !== 0) return { ok: false, reason: 'occupied' };
+    if (this.koPoint && this.koPoint.row === r && this.koPoint.col === c) {
+      return { ok: false, reason: 'ko' };
+    }
+
+    // Save state for undo
+    this.history.push({
+      board: this.board.map(row => [...row]),
+      currentPlayer: this.currentPlayer,
+      captures: { ...this.captures },
+      koPoint: this.koPoint ? { ...this.koPoint } : null,
+      consecutivePasses: this.consecutivePasses,
+      lastMove: this.lastMove ? { ...this.lastMove } : null,
+      moveCount: this.moveCount
     });
-    currentPlayer = 2; // white goes first after handicap
-  }
 
-  CELL = CELL_SIZE_MAP[boardSize] || 32;
-  MARGIN = boardSize === 9 ? 44 : boardSize === 13 ? 40 : 36;
-  STONE_R = CELL * 0.47;
+    // Place stone first
+    this.board[r][c] = this.currentPlayer;
 
-  const boardPx = (boardSize - 1) * CELL + MARGIN * 2;
-  canvas.width = boardPx;
-  canvas.height = boardPx;
+    const opponent = this.currentPlayer === 1 ? 2 : 1;
+    const captured = [];
 
-  clearTimer();
-  startTimer();
-  updateUI();
-  render();
-}
+    // Check captures of ALL adjacent opponent groups AFTER placing
+    const checkedGroups = new Set();
+    for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+      const nr = r + dr, nc = c + dc;
+      if (!this.isValid(nr, nc) || this.board[nr][nc] !== opponent) continue;
+      const key = nr * this.size + nc;
+      if (checkedGroups.has(key)) continue;
 
-// ─── RENDER ───────────────────────────────────────────────────────
-function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawBoard();
-  drawStarPoints();
-  drawCoords();
-  drawStones();
-  drawHover();
-  drawLastMove();
-}
+      const group = this.getGroup(nr, nc);
+      if (!group) continue;
+      // Mark all stones in this group as checked to avoid duplicate
+      for (const [sr, sc] of group.stones) checkedGroups.add(sr * this.size + sc);
 
-function drawBoard() {
-  ctx.fillStyle = '#f0d8a0';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  
-  // Grid lines
-  ctx.strokeStyle = '#b8955a';
-  ctx.lineWidth = 0.8;
-  for (let i = 0; i < boardSize; i++) {
-    const x = MARGIN + i * CELL;
-    const y = MARGIN + i * CELL;
-    // Vertical
-    ctx.beginPath();
-    ctx.moveTo(x, MARGIN);
-    ctx.lineTo(x, MARGIN + (boardSize - 1) * CELL);
-    ctx.stroke();
-    // Horizontal
-    ctx.beginPath();
-    ctx.moveTo(MARGIN, y);
-    ctx.lineTo(MARGIN + (boardSize - 1) * CELL, y);
-    ctx.stroke();
-  }
-
-  // Border
-  ctx.strokeStyle = '#8c6a3a';
-  ctx.lineWidth = 1.6;
-  ctx.strokeRect(MARGIN - 0.4, MARGIN - 0.4, (boardSize-1)*CELL + 0.8, (boardSize-1)*CELL + 0.8);
-}
-
-function drawStarPoints() {
-  const stars = getStarPoints();
-  ctx.fillStyle = '#8c6a3a';
-  stars.forEach(([r, c]) => {
-    const x = MARGIN + c * CELL;
-    const y = MARGIN + r * CELL;
-    ctx.beginPath();
-    ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  });
-}
-
-function getStarPoints() {
-  if (boardSize === 19) {
-    return [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
-  } else if (boardSize === 13) {
-    return [[3,3],[3,9],[6,6],[9,3],[9,9]];
-  } else {
-    return [[2,2],[2,6],[4,4],[6,2],[6,6]];
-  }
-}
-
-function drawCoords() {
-  ctx.font = `${CELL * 0.34}px 'Noto Serif SC', serif`;
-  ctx.fillStyle = '#a0784a';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  const letters = 'ABCDEFGHJKLMNOPQRST'; // skip I
-  for (let i = 0; i < boardSize; i++) {
-    const x = MARGIN + i * CELL;
-    // Top col labels
-    ctx.fillText(letters[i], x, MARGIN - 22);
-    ctx.fillText(letters[i], x, MARGIN + (boardSize-1)*CELL + 22);
-    // Row labels
-    const label = boardSize - i;
-    ctx.fillText(label, MARGIN - 22, MARGIN + i * CELL);
-    ctx.fillText(label, MARGIN + (boardSize-1)*CELL + 22, MARGIN + i * CELL);
-  }
-}
-
-function drawStones() {
-  for (let r = 0; r < boardSize; r++) {
-    for (let c = 0; c < boardSize; c++) {
-      if (board[r][c] !== 0) {
-        drawStone(r, c, board[r][c]);
+      if (group.liberties === 0) {
+        captured.push(...group.stones);
       }
+    }
+
+    // Remove captured stones
+    if (captured.length > 0) {
+      this.removeGroup(captured);
+      this.captures[this.currentPlayer] += captured.length;
+    }
+
+    // Check suicide (self has no liberties after placing and after captures are removed)
+    const selfGroup = this.getGroup(r, c);
+    if (selfGroup && selfGroup.liberties === 0) {
+      // Undo: restore board
+      this.board = this.history[this.history.length - 1].board;
+      this.history.pop();
+      return { ok: false, reason: 'suicide' };
+    }
+
+    // Ko detection
+    this.koPoint = null;
+    if (captured.length === 1) {
+      const selfGroup2 = this.getGroup(r, c);
+      if (selfGroup2 && selfGroup2.stones.length === 1 && selfGroup2.liberties === 1) {
+        this.koPoint = { row: captured[0][0], col: captured[0][1] };
+      }
+    }
+
+    this.lastMove = { row: r, col: c };
+    this.consecutivePasses = 0;
+    this.moveCount++;
+    this.moveHistory.push({ player: this.currentPlayer, row: r, col: c, captured: captured.length });
+    this.currentPlayer = opponent;
+
+    return { ok: true, captured: captured.length };
+  }
+
+  pass() {
+    if (this.gameOver) return;
+    this.history.push({
+      board: this.board.map(row => [...row]),
+      currentPlayer: this.currentPlayer,
+      captures: { ...this.captures },
+      koPoint: this.koPoint ? { ...this.koPoint } : null,
+      consecutivePasses: this.consecutivePasses,
+      lastMove: this.lastMove ? { ...this.lastMove } : null,
+      moveCount: this.moveCount
+    });
+
+    this.consecutivePasses++;
+    this.koPoint = null;
+    this.lastMove = null;
+    this.moveCount++;
+    this.moveHistory.push({ player: this.currentPlayer, pass: true });
+    this.currentPlayer = this.currentPlayer === 1 ? 2 : 1;
+
+    if (this.consecutivePasses >= 2) {
+      this.gameOver = true;
+      this.computeScore();
+    }
+  }
+
+  undo() {
+    if (this.history.length === 0) return false;
+    const state = this.history.pop();
+    this.board = state.board;
+    this.currentPlayer = state.currentPlayer;
+    this.captures = state.captures;
+    this.koPoint = state.koPoint;
+    this.consecutivePasses = state.consecutivePasses;
+    this.lastMove = state.lastMove;
+    this.moveCount = state.moveCount;
+    this.moveHistory.pop();
+    this.gameOver = false;
+    this.winner = null;
+    this.scoreResult = null;
+    return true;
+  }
+
+  resign() {
+    this.gameOver = true;
+    this.winner = this.currentPlayer === 1 ? 2 : 1;
+  }
+
+  // Chinese rules: area scoring
+  computeScore() {
+    const n = this.size;
+    // Flood fill to find territories
+    const territory = Array.from({ length: n }, () => Array(n).fill(0));
+    const visited = Array.from({ length: n }, () => Array(n).fill(false));
+
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (visited[r][c] || this.board[r][c] !== 0) continue;
+        // Flood fill empty region
+        const region = [];
+        const borders = new Set();
+        const stack = [[r, c]];
+        visited[r][c] = true;
+        while (stack.length > 0) {
+          const [cr, cc] = stack.pop();
+          region.push([cr, cc]);
+          for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+            const nr = cr + dr, nc = cc + dc;
+            if (!this.isValid(nr, nc)) continue;
+            if (this.board[nr][nc] !== 0) {
+              borders.add(this.board[nr][nc]);
+            } else if (!visited[nr][nc]) {
+              visited[nr][nc] = true;
+              stack.push([nr, nc]);
+            }
+          }
+        }
+        // If borders only one color, territory belongs to that color
+        if (borders.size === 1) {
+          const owner = borders.values().next().value;
+          for (const [tr, tc] of region) territory[tr][tc] = owner;
+        }
+      }
+    }
+
+    // Area = stones on board + territory
+    let blackArea = 0, whiteArea = 0;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (this.board[r][c] === 1) blackArea++;
+        else if (this.board[r][c] === 2) whiteArea++;
+        else if (territory[r][c] === 1) blackArea++;
+        else if (territory[r][c] === 2) whiteArea++;
+      }
+    }
+
+    const komi = 7.5;
+    const blackTotal = blackArea;
+    const whiteTotal = whiteArea + komi;
+
+    // Winning threshold: (total intersections) / 2
+    const totalPoints = n * n;
+    const half = totalPoints / 2;
+
+    // Chinese rules: area scoring = 子 (stones on board) + 空 (territory)
+    this.scoreResult = {
+      blackStones: blackArea - this.countTerritory(territory, 1), // actual stones on board
+      blackTerritory: this.countTerritory(territory, 1),          // empty territory
+      blackArea: blackArea,                                       // total area
+      whiteStones: whiteArea - this.countTerritory(territory, 2),
+      whiteTerritory: this.countTerritory(territory, 2),
+      whiteKomi: komi,
+      whiteArea: whiteArea + komi,
+      winner: blackTotal > whiteTotal ? 1 : 2,
+      margin: Math.abs(blackTotal - whiteTotal)
+    };
+
+    this.winner = this.scoreResult.winner;
+    return this.scoreResult;
+  }
+
+  countTerritory(territory, color) {
+    let count = 0;
+    for (const row of territory) for (const cell of row) if (cell === color) count++;
+    return count;
+  }
+
+  getBoardForDisplay() {
+    return this.board.map(r => [...r]);
+  }
+
+  getLegalMoves() {
+    const moves = [];
+    for (let r = 0; r < this.size; r++) {
+      for (let c = 0; c < this.size; c++) {
+        if (this.board[r][c] === 0) {
+          // Quick check: not on existing stone, not ko
+          if (this.koPoint && this.koPoint.row === r && this.koPoint.col === c) continue;
+          // Check suicide
+          const test = this.clone();
+          const result = test.tryMove(r, c);
+          if (result.ok) moves.push([r, c]);
+        }
+      }
+    }
+    return moves;
+  }
+}
+
+// ============================================================
+// AI Player
+// ============================================================
+class GoAI {
+  constructor(game, color, level = 2) {
+    this.game = game;
+    this.color = color;
+    this.level = level; // 1=easy, 2=medium, 3=hard
+  }
+
+  getMove() {
+    const moves = this.game.getLegalMoves();
+    if (moves.length === 0) return null; // pass
+
+    if (this.level === 1) return this.easyMove(moves);
+    if (this.level === 2) return this.mediumMove(moves);
+    return this.hardMove(moves);
+  }
+
+  easyMove(moves) {
+    // Random move near existing stones
+    if (moves.length <= 2) return moves[Math.floor(Math.random() * moves.length)];
+    // Prefer moves near center and existing stones
+    const scored = moves.map(([r, c]) => {
+      let score = Math.random() * 30;
+      // Prefer center
+      const center = this.game.size / 2;
+      score -= Math.abs(r - center) + Math.abs(c - center);
+      return { move: [r, c], score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].move;
+  }
+
+  mediumMove(moves) {
+    // Pattern-based with some randomness
+    const scored = moves.map(([r, c]) => {
+      let score = 0;
+      score += this.evaluateMove(r, c);
+      score += Math.random() * 20; // randomness
+      return { move: [r, c], score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].move;
+  }
+
+  hardMove(moves) {
+    const scored = moves.map(([r, c]) => {
+      let score = this.evaluateMove(r, c) * 2;
+      // Add more strategic evaluation
+      score += this.evaluateInfluence(r, c);
+      return { move: [r, c], score };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].move;
+  }
+
+  evaluateMove(r, c) {
+    let score = 0;
+    const opp = this.color === 1 ? 2 : 1;
+    const n = this.game.size;
+
+    // Simulate placing
+    const neighbors = [[0,1],[0,-1],[1,0],[-1,0]];
+
+    // Check if captures opponent stones
+    for (const [dr, dc] of neighbors) {
+      const nr = r + dr, nc = c + dc;
+      if (!this.game.isValid(nr, nc)) continue;
+      if (this.game.board[nr][nc] === opp) {
+        const g = this.game.getGroup(nr, nc);
+        if (g) {
+          if (g.liberties === 1) {
+            score += g.stones.length * 20; // capturing valuable
+          } else if (g.liberties === 2) {
+            score += g.stones.length * 3; // reducing liberties
+          }
+        }
+      }
+      // Check if saving own stones
+      if (this.game.board[nr][nc] === this.color) {
+        const g = this.game.getGroup(nr, nc);
+        if (g && g.liberties === 1) {
+          score += g.stones.length * 25; // saving stones is very valuable
+        }
+      }
+    }
+
+    // Prefer near existing stones (within 3 spaces)
+    let nearestDist = Infinity;
+    for (let br = 0; br < n; br++) {
+      for (let bc = 0; bc < n; bc++) {
+        if (this.game.board[br][bc] !== 0) {
+          nearestDist = Math.min(nearestDist, Math.abs(r - br) + Math.abs(c - bc));
+        }
+      }
+    }
+    if (nearestDist <= 2) score += 15;
+    else if (nearestDist <= 3) score += 10;
+    else if (nearestDist <= 5) score += 5;
+
+    // Opening: prefer star points and center
+    if (this.game.moveCount < 10) {
+      const starPoints = this.getStarPoints();
+      for (const [sr, sc] of starPoints) {
+        if (r === sr && c === sc) { score += 30; break; }
+        if (Math.abs(r - sr) <= 1 && Math.abs(c - sc) <= 1) { score += 10; }
+      }
+    }
+
+    // Avoid self-atari
+    const testGame = this.game.clone();
+    const result = testGame.tryMove(r, c);
+    if (result.ok) {
+      const g = testGame.getGroup(r, c);
+      if (g && g.liberties === 1) {
+        score -= 15;
+      }
+      if (g && g.liberties === 2) {
+        score -= 5;
+      }
+    }
+
+    // Prefer center area
+    const center = n / 2;
+    const distFromCenter = Math.abs(r - center) + Math.abs(c - center);
+    score -= distFromCenter * 0.3;
+
+    return score;
+  }
+
+  evaluateInfluence(r, c) {
+    let score = 0;
+    const n = this.game.size;
+    const range = 4;
+    for (let dr = -range; dr <= range; dr++) {
+      for (let dc = -range; dc <= range; dc++) {
+        const nr = r + dr, nc = c + dc;
+        if (!this.game.isValid(nr, nc)) continue;
+        const dist = Math.abs(dr) + Math.abs(dc);
+        if (dist === 0) continue;
+        const cell = this.game.board[nr][nc];
+        if (cell === this.color) {
+          score += (range + 1 - dist) * 0.5;
+        } else if (cell !== 0) {
+          score -= (range + 1 - dist) * 0.3;
+        }
+      }
+    }
+    return score;
+  }
+
+  getStarPoints() {
+    const n = this.game.size;
+    if (n === 19) {
+      return [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
+    } else if (n === 13) {
+      return [[3,3],[3,6],[3,9],[6,3],[6,6],[6,9],[9,3],[9,6],[9,9]];
+    } else { // 9
+      return [[2,2],[2,6],[4,4],[6,2],[6,6]];
     }
   }
 }
 
-function drawStone(r, c, player, alpha = 1) {
-  const x = MARGIN + c * CELL;
-  const y = MARGIN + r * CELL;
-  
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  
-  if (player === 1) {
-    // Black stone
-    const grad = ctx.createRadialGradient(x - STONE_R*0.25, y - STONE_R*0.25, STONE_R*0.05, x, y, STONE_R);
-    grad.addColorStop(0, '#7a6070');
-    grad.addColorStop(0.4, '#2a1520');
-    grad.addColorStop(1, '#0e080d');
-    ctx.beginPath();
-    ctx.arc(x, y, STONE_R, 0, Math.PI*2);
+// ============================================================
+// Board Renderer
+// ============================================================
+class BoardRenderer {
+  constructor(canvas, game) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.game = game;
+    this.padding = 28;
+    this.showNumbers = false;
+    this.hoverPoint = null;
+    this.resize();
+  }
+
+  resize() {
+    const size = this.game.size;
+    const maxDim = Math.min(600, window.innerWidth - 60);
+    this.cellSize = Math.floor((maxDim - this.padding * 2) / (size - 1));
+    this.boardPixels = this.cellSize * (size - 1) + this.padding * 2;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = this.boardPixels * dpr;
+    this.canvas.height = this.boardPixels * dpr;
+    this.canvas.style.width = this.boardPixels + 'px';
+    this.canvas.style.height = this.boardPixels + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.stoneRadius = Math.floor(this.cellSize * 0.47);
+    this.render();
+  }
+
+  pixelToBoard(px, py) {
+    const r = Math.round((py - this.padding) / this.cellSize);
+    const c = Math.round((px - this.padding) / this.cellSize);
+    if (r >= 0 && r < this.game.size && c >= 0 && c < this.game.size) {
+      const cx = c * this.cellSize + this.padding;
+      const cy = r * this.cellSize + this.padding;
+      if (Math.hypot(px - cx, py - cy) < this.cellSize * 0.6) {
+        return [r, c];
+      }
+    }
+    return null;
+  }
+
+  boardToPixel(r, c) {
+    return [c * this.cellSize + this.padding, r * this.cellSize + this.padding];
+  }
+
+  render() {
+    const ctx = this.ctx;
+    const size = this.game.size;
+    const w = this.boardPixels;
+    const h = this.boardPixels;
+
+    // Board background
+    ctx.fillStyle = '#e8c87e';
+    ctx.fillRect(0, 0, w, h);
+
+    // Wood grain subtle gradient
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, 'rgba(200,170,110,0.08)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.05)');
+    grad.addColorStop(1, 'rgba(200,170,110,0.08)');
     ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(0,0,0,0.5)';
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 3;
-    ctx.fill();
-    // Highlight
-    ctx.shadowColor = 'transparent';
-    ctx.beginPath();
-    ctx.arc(x - STONE_R*0.28, y - STONE_R*0.28, STONE_R*0.18, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fill();
-  } else {
-    // White stone
-    const grad = ctx.createRadialGradient(x - STONE_R*0.25, y - STONE_R*0.25, STONE_R*0.05, x, y, STONE_R);
-    grad.addColorStop(0, '#fffafc');
-    grad.addColorStop(0.5, '#f0e0e8');
-    grad.addColorStop(1, '#d4b8c0');
-    ctx.beginPath();
-    ctx.arc(x, y, STONE_R, 0, Math.PI*2);
-    ctx.fillStyle = grad;
-    ctx.shadowColor = 'rgba(0,0,0,0.25)';
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetX = 1.5;
-    ctx.shadowOffsetY = 2.5;
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.beginPath();
-    ctx.arc(x, y, STONE_R, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(180,140,155,0.4)';
+    ctx.fillRect(0, 0, w, h);
+
+    // Grid lines
+    ctx.strokeStyle = '#3d2b1f';
     ctx.lineWidth = 0.8;
-    ctx.stroke();
-    // Highlight
     ctx.beginPath();
-    ctx.arc(x - STONE_R*0.28, y - STONE_R*0.28, STONE_R*0.22, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (let i = 0; i < size; i++) {
+      const pos = i * this.cellSize + this.padding;
+      ctx.moveTo(this.padding, pos);
+      ctx.lineTo(w - this.padding, pos);
+      ctx.moveTo(pos, this.padding);
+      ctx.lineTo(pos, h - this.padding);
+    }
+    ctx.stroke();
+
+    // Star points (hoshi)
+    const starPoints = this.getStarPoints();
+    ctx.fillStyle = '#3d2b1f';
+    for (const [r, c] of starPoints) {
+      const [x, y] = this.boardToPixel(r, c);
+      ctx.beginPath();
+      ctx.arc(x, y, this.cellSize * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Coordinate labels
+    ctx.font = `${Math.max(9, this.cellSize * 0.3)}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.fillStyle = 'rgba(61,43,31,0.5)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const coordLetters = 'ABCDEFGHJKLMNOPQRST'; // I is skipped in Go
+    for (let i = 0; i < size; i++) {
+      // Top
+      const tx = i * this.cellSize + this.padding;
+      ctx.fillText(coordLetters[i], tx, this.padding * 0.4);
+      // Left
+      const ty = i * this.cellSize + this.padding;
+      ctx.fillText(String(size - i), this.padding * 0.4, ty);
+    }
+
+    // Territory markers (if game over)
+    if (this.game.gameOver && this.game.scoreResult) {
+      this.renderTerritory(ctx);
+    }
+
+    // Stones
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (this.game.board[r][c] !== 0) {
+          this.drawStone(ctx, r, c, this.game.board[r][c]);
+        }
+      }
+    }
+
+    // Last move indicator
+    if (this.game.lastMove) {
+      const { row, col } = this.game.lastMove;
+      const [x, y] = this.boardToPixel(row, col);
+      const color = this.game.board[row][col];
+      ctx.strokeStyle = color === 1 ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, this.stoneRadius * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Move numbers
+    if (this.showNumbers) {
+      this.renderMoveNumbers(ctx);
+    }
+
+    // Hover ghost stone
+    if (this.hoverPoint && !this.game.gameOver) {
+      const [r, c] = this.hoverPoint;
+      if (this.game.board[r][c] === 0) {
+        const [x, y] = this.boardToPixel(r, c);
+        ctx.globalAlpha = 0.4;
+        this.drawStoneAt(ctx, x, y, this.game.currentPlayer, this.stoneRadius * 0.9);
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  getStarPoints() {
+    const n = this.game.size;
+    if (n === 19) {
+      return [[3,3],[3,9],[3,15],[9,3],[9,9],[9,15],[15,3],[15,9],[15,15]];
+    } else if (n === 13) {
+      return [[3,3],[3,6],[3,9],[6,3],[6,6],[6,9],[9,3],[9,6],[9,9]];
+    } else {
+      return [[2,2],[2,6],[4,4],[6,2],[6,6]];
+    }
+  }
+
+  renderTerritory(ctx) {
+    const size = this.game.size;
+    // Compute territory
+    const territory = this.computeTerritory();
+    const markerSize = this.cellSize * 0.15;
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (this.game.board[r][c] === 0 && territory[r][c] !== 0) {
+          const [x, y] = this.boardToPixel(r, c);
+          ctx.fillStyle = territory[r][c] === 1 ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.7)';
+          ctx.fillRect(x - markerSize, y - markerSize, markerSize * 2, markerSize * 2);
+        }
+      }
+    }
+  }
+
+  computeTerritory() {
+    const n = this.game.size;
+    const territory = Array.from({ length: n }, () => Array(n).fill(0));
+    const visited = Array.from({ length: n }, () => Array(n).fill(false));
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (visited[r][c] || this.game.board[r][c] !== 0) continue;
+        const region = [];
+        const borders = new Set();
+        const stack = [[r, c]];
+        visited[r][c] = true;
+        while (stack.length > 0) {
+          const [cr, cc] = stack.pop();
+          region.push([cr, cc]);
+          for (const [dr, dc] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+            const nr = cr + dr, nc = cc + dc;
+            if (!this.game.isValid(nr, nc)) continue;
+            if (this.game.board[nr][nc] !== 0) {
+              borders.add(this.game.board[nr][nc]);
+            } else if (!visited[nr][nc]) {
+              visited[nr][nc] = true;
+              stack.push([nr, nc]);
+            }
+          }
+        }
+        if (borders.size === 1) {
+          const owner = borders.values().next().value;
+          for (const [tr, tc] of region) territory[tr][tc] = owner;
+        }
+      }
+    }
+    return territory;
+  }
+
+  drawStone(ctx, r, c, color) {
+    const [x, y] = this.boardToPixel(r, c);
+    this.drawStoneAt(ctx, x, y, color, this.stoneRadius);
+  }
+
+  drawStoneAt(ctx, x, y, color, radius) {
+    // Shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 2;
+
+    if (color === 1) {
+      // Black stone
+      const grad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+      grad.addColorStop(0, '#444');
+      grad.addColorStop(0.5, '#1a1a1a');
+      grad.addColorStop(1, '#0a0a0a');
+      ctx.fillStyle = grad;
+    } else {
+      // White stone
+      const grad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.7, '#f0f0f0');
+      grad.addColorStop(1, '#d4d4d4');
+      ctx.fillStyle = grad;
+    }
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+
+    // Subtle edge highlight
+    if (color === 2) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
-  
-  ctx.restore();
+
+  renderMoveNumbers(ctx) {
+    const moves = this.game.moveHistory.filter(m => !m.pass);
+    ctx.font = `bold ${Math.max(8, this.cellSize * 0.35)}px ${getComputedStyle(document.body).fontFamily}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      const [x, y] = this.boardToPixel(m.row, m.col);
+      const color = this.game.board[m.row][m.col];
+      ctx.fillStyle = color === 1 ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.6)';
+      ctx.fillText(String(i + 1), x, y);
+    }
+  }
 }
 
-function drawHover() {
-  if (!hoverPos || gameOver) return;
-  const {r, c} = hoverPos;
-  if (board[r][c] !== 0) return;
-  // Check if move is valid before showing hover
-  if (isKoPoint(r, c)) return;
-  drawStone(r, c, currentPlayer, 0.35);
-}
+// ============================================================
+// Main Application
+// ============================================================
+class GoApp {
+  constructor() {
+    this.size = 19;
+    this.aiMode = false;
+    this.aiColor = 2; // AI plays white by default
+    this.aiLevel = 2;
+    this.ai = null;
+    this.aiThinking = false;
 
-function drawLastMove() {
-  if (moveHistory.length === 0) return;
-  const last = moveHistory[moveHistory.length - 1];
-  if (!last.coord || last.coord === 'pass') return;
-  const {r, c} = last.coord;
-  const x = MARGIN + c * CELL;
-  const y = MARGIN + r * CELL;
-  ctx.beginPath();
-  ctx.arc(x, y, STONE_R * 0.32, 0, Math.PI * 2);
-  ctx.fillStyle = last.player === 1 ? 'rgba(255,255,255,0.7)' : 'rgba(40,20,30,0.55)';
-  ctx.fill();
-}
+    this.game = new GoGame(this.size);
+    this.canvas = document.getElementById('board-canvas');
+    this.renderer = new BoardRenderer(this.canvas, this.game);
 
-// ─── GAME LOGIC ───────────────────────────────────────────────────
-function getAdjacentPoints(r, c) {
-  const pts = [];
-  if (r > 0) pts.push([r-1, c]);
-  if (r < boardSize-1) pts.push([r+1, c]);
-  if (c > 0) pts.push([r, c-1]);
-  if (c < boardSize-1) pts.push([r, c+1]);
-  return pts;
-}
+    this.setupEventListeners();
+    this.updateUI();
+  }
 
-function getGroup(r, c) {
-  const color = board[r][c];
-  if (color === 0) return null;
-  const group = [];
-  const visited = new Set();
-  const queue = [[r, c]];
-  visited.add(r * boardSize + c);
-  while (queue.length > 0) {
-    const [cr, cc] = queue.shift();
-    group.push([cr, cc]);
-    for (const [nr, nc] of getAdjacentPoints(cr, cc)) {
-      const key = nr * boardSize + nc;
-      if (!visited.has(key) && board[nr][nc] === color) {
-        visited.add(key);
-        queue.push([nr, nc]);
+  setupEventListeners() {
+    // Canvas interaction
+    this.canvas.addEventListener('click', (e) => this.handleClick(e));
+    this.canvas.addEventListener('mousemove', (e) => this.handleHover(e));
+    this.canvas.addEventListener('mouseleave', () => {
+      this.renderer.hoverPoint = null;
+      this.renderer.render();
+    });
+
+    // Touch support
+    this.canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      this.handleTouch(e);
+    }, { passive: false });
+
+    // Buttons
+    document.getElementById('btn-pass').addEventListener('click', () => this.pass());
+    document.getElementById('btn-undo').addEventListener('click', () => this.undo());
+    document.getElementById('btn-resign').addEventListener('click', () => this.resign());
+    document.getElementById('btn-new').addEventListener('click', () => this.newGame());
+    document.getElementById('btn-review').addEventListener('click', () => {
+      document.getElementById('score-modal').classList.remove('visible');
+    });
+    document.getElementById('btn-new-game').addEventListener('click', () => {
+      document.getElementById('score-modal').classList.remove('visible');
+      this.newGame();
+    });
+
+    // Settings
+    document.getElementById('size-select').addEventListener('change', (e) => {
+      this.size = parseInt(e.target.value);
+      this.newGame();
+    });
+
+    document.getElementById('ai-toggle').addEventListener('change', (e) => {
+      this.aiMode = e.target.checked;
+      document.getElementById('ai-color-setting').style.display = this.aiMode ? 'flex' : 'none';
+      document.getElementById('ai-level-setting').style.display = this.aiMode ? 'flex' : 'none';
+      document.getElementById('mode-label').textContent = this.aiMode ? 'AI 对弈' : '双人对弈';
+      this.newGame();
+    });
+
+    document.getElementById('ai-color').addEventListener('change', (e) => {
+      this.aiColor = e.target.value === 'black' ? 1 : 2;
+      this.newGame();
+    });
+
+    document.getElementById('ai-level').addEventListener('change', (e) => {
+      this.aiLevel = parseInt(e.target.value);
+    });
+
+    document.getElementById('show-numbers').addEventListener('change', (e) => {
+      this.renderer.showNumbers = e.target.checked;
+      this.renderer.render();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'p' || e.key === 'P') this.pass();
+      if (e.key === 'u' || e.key === 'U') this.undo();
+      if (e.key === 'n' || e.key === 'N') this.newGame();
+    });
+
+    // Window resize
+    window.addEventListener('resize', () => {
+      this.renderer.resize();
+    });
+  }
+
+  handleClick(e) {
+    if (this.game.gameOver || this.aiThinking) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const point = this.renderer.pixelToBoard(px, py);
+    if (!point) return;
+
+    const [r, c] = point;
+    this.makeMove(r, c);
+  }
+
+  handleTouch(e) {
+    if (this.game.gameOver || this.aiThinking) return;
+    const touch = e.touches[0];
+    const rect = this.canvas.getBoundingClientRect();
+    const px = touch.clientX - rect.left;
+    const py = touch.clientY - rect.top;
+    const point = this.renderer.pixelToBoard(px, py);
+    if (!point) return;
+
+    const [r, c] = point;
+    this.makeMove(r, c);
+  }
+
+  handleHover(e) {
+    if (this.game.gameOver || this.aiThinking) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const point = this.renderer.pixelToBoard(px, py);
+    this.renderer.hoverPoint = point;
+    this.renderer.render();
+  }
+
+  makeMove(r, c) {
+    if (this.game.gameOver) return;
+
+    const result = this.game.tryMove(r, c);
+    if (!result.ok) {
+      if (result.reason === 'ko') this.showWarning('打劫！不能立即回提');
+      else if (result.reason === 'suicide') this.showWarning('禁着点！不能自杀');
+      else if (result.reason === 'occupied') this.showWarning('此处已有棋子');
+      return;
+    }
+
+    this.updateUI();
+    this.renderer.render();
+
+    // AI move
+    if (!this.game.gameOver && this.aiMode && this.game.currentPlayer === this.aiColor) {
+      this.scheduleAIMove();
+    }
+  }
+
+  scheduleAIMove() {
+    if (this.aiThinking) return;
+    this.aiThinking = true;
+    this.updateStatus('AI 思考中...');
+    this.updateCursor(true);
+
+    const delay = 300 + Math.random() * 400;
+    setTimeout(() => {
+      if (!this.ai) this.ai = new GoAI(this.game, this.aiColor, this.aiLevel);
+      const move = this.ai.getMove();
+      if (!move) {
+        this.game.pass();
+      } else {
+        this.game.tryMove(move[0], move[1]);
       }
+      this.aiThinking = false;
+      this.updateCursor(false);
+      this.updateUI();
+      this.renderer.render();
+    }, delay);
+  }
+
+  updateCursor(thinking) {
+    this.canvas.style.cursor = thinking ? 'wait' : 'pointer';
+  }
+
+  pass() {
+    if (this.game.gameOver || this.aiThinking) return;
+    if (this.aiMode && this.game.currentPlayer === this.aiColor) return;
+
+    this.game.pass();
+    this.updateUI();
+    this.renderer.render();
+
+    if (!this.game.gameOver && this.aiMode && this.game.currentPlayer === this.aiColor) {
+      this.scheduleAIMove();
     }
   }
-  return group;
-}
 
-function getLiberties(group) {
-  const libs = new Set();
-  for (const [r, c] of group) {
-    for (const [nr, nc] of getAdjacentPoints(r, c)) {
-      if (board[nr][nc] === 0) libs.add(nr * boardSize + nc);
+  undo() {
+    if (this.aiThinking) return;
+    if (this.aiMode) {
+      // Undo twice to get back before AI's move
+      this.game.undo();
+      this.game.undo();
+    } else {
+      this.game.undo();
+    }
+    this.updateUI();
+    this.renderer.render();
+  }
+
+  resign() {
+    if (this.game.gameOver || this.aiThinking) return;
+    if (confirm('确定要认负吗？')) {
+      this.game.resign();
+      this.updateUI();
+      this.renderer.render();
+      this.showScoreModal();
     }
   }
-  return libs;
-}
 
-function captureGroup(group) {
-  for (const [r, c] of group) {
-    board[r][c] = 0;
-  }
-}
+  newGame() {
+    this.game = new GoGame(this.size);
+    this.renderer.game = this.game;
+    this.renderer.resize();
+    this.ai = null;
+    this.aiThinking = false;
+    this.updateCursor(false);
+    this.updateUI();
+    document.getElementById('score-modal').classList.remove('visible');
 
-function boardToString() {
-  return board.map(row => row.join(',')).join('|');
-}
-
-function isKoPoint(r, c) {
-  return koPoint && koPoint.r === r && koPoint.c === c;
-}
-
-function placeStone(r, c) {
-  if (gameOver) return;
-  if (r < 0 || r >= boardSize || c < 0 || c >= boardSize) return;
-  if (board[r][c] !== 0) return;
-  if (isKoPoint(r, c)) {
-    setStatus('劫争禁止落子！Ko point forbidden', true);
-    return;
+    if (this.aiMode && this.aiColor === 1) {
+      this.scheduleAIMove();
+    }
   }
 
-  const opponent = currentPlayer === 1 ? 2 : 1;
-  
-  // Temporarily place stone
-  board[r][c] = currentPlayer;
-  
-  // Find and capture opponent groups with 0 liberties
-  let captured = 0;
-  let capturedPositions = [];
-  for (const [nr, nc] of getAdjacentPoints(r, c)) {
-    if (board[nr][nc] === opponent) {
-      const group = getGroup(nr, nc);
-      if (getLiberties(group).size === 0) {
-        captured += group.length;
-        capturedPositions.push(...group);
-        captureGroup(group);
+  showWarning(msg) {
+    const el = document.getElementById('warning');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  showScoreModal() {
+    const modal = document.getElementById('score-modal');
+    const resultEl = document.getElementById('score-result');
+    const detailEl = document.getElementById('score-detail');
+
+    if (this.game.winner && !this.game.scoreResult) {
+      // Resign
+      const winnerName = this.game.winner === 1 ? '黑方' : '白方';
+      resultEl.textContent = `${winnerName}胜（对方认负）`;
+      detailEl.innerHTML = '';
+    } else if (this.game.scoreResult) {
+      const s = this.game.scoreResult;
+      const winnerName = s.winner === 1 ? '黑方' : '白方';
+      resultEl.textContent = `${winnerName}胜 ${s.margin} 子`;
+      detailEl.innerHTML = `
+        <div class="score-row"><span>黑方子数</span><span>${s.blackStones}</span></div>
+        <div class="score-row"><span>黑方空</span><span>${s.blackTerritory}</span></div>
+        <div class="score-row total"><span>黑方合计</span><span class="${s.winner === 1 ? 'winner' : ''}">${s.blackArea}</span></div>
+        <div class="score-row" style="height:8px;"></div>
+        <div class="score-row"><span>白方子数</span><span>${s.whiteStones}</span></div>
+        <div class="score-row"><span>白方空</span><span>${s.whiteTerritory}</span></div>
+        <div class="score-row"><span>贴目</span><span>${s.whiteKomi}</span></div>
+        <div class="score-row total"><span>白方合计</span><span class="${s.winner === 2 ? 'winner' : ''}">${s.whiteArea}</span></div>
+      `;
+    }
+
+    modal.classList.add('visible');
+  }
+
+  updateUI() {
+    // Captures
+    document.getElementById('black-captures').textContent = this.game.captures[1];
+    document.getElementById('white-captures').textContent = this.game.captures[2];
+
+    // Player info active state
+    document.getElementById('black-info').classList.toggle('active', this.game.currentPlayer === 1 && !this.game.gameOver);
+    document.getElementById('white-info').classList.toggle('active', this.game.currentPlayer === 2 && !this.game.gameOver);
+
+    // Status
+    const turnDot = document.getElementById('turn-dot');
+    const statusText = document.getElementById('status-text');
+    if (this.game.gameOver) {
+      if (this.game.winner) {
+        const name = this.game.winner === 1 ? '黑方' : '白方';
+        turnDot.className = 'turn-indicator ' + (this.game.winner === 1 ? 'black' : 'white');
+        statusText.textContent = this.game.scoreResult ? `${name}胜 ${this.game.scoreResult.margin} 子` : `${name}胜`;
+      } else {
+        turnDot.className = 'turn-indicator black';
+        statusText.textContent = '对局结束';
       }
+    } else {
+      turnDot.className = 'turn-indicator ' + (this.game.currentPlayer === 1 ? 'black' : 'white');
+      statusText.textContent = this.game.currentPlayer === 1 ? '黑方落子' : '白方落子';
+    }
+
+    // Move count
+    document.getElementById('move-count').textContent = this.game.moveCount;
+
+    // Board size label
+    document.getElementById('board-size-label').textContent = `${this.size}×${this.size}`;
+
+    // History
+    this.updateHistory();
+
+    // Check if game ended by double pass
+    if (this.game.gameOver && this.game.scoreResult) {
+      setTimeout(() => this.showScoreModal(), 500);
     }
   }
-  
-  // Check suicide (self-capture)
-  const myGroup = getGroup(r, c);
-  if (getLiberties(myGroup).size === 0) {
-    // Chinese rules: no suicide
-    // Japanese/Korean: no suicide either
-    // Undo
-    board[r][c] = 0;
-    for (const [cr, cc] of capturedPositions) board[cr][cc] = opponent;
-    setStatus('自杀禁止！Suicide forbidden', true);
-    return;
-  }
-  
-  // Ko detection
-  const newBoardStr = boardToString();
-  let newKo = null;
-  if (captured === 1 && myGroup.length === 1) {
-    // Potential ko: one captured, one stone placed
-    newKo = {r: capturedPositions[0][0], c: capturedPositions[0][1]};
-  }
-  
-  // Check superko for Chinese rules
-  if (rules === 'chinese' && lastBoardState && newBoardStr === lastBoardState) {
-    board[r][c] = 0;
-    for (const [cr, cc] of capturedPositions) board[cr][cc] = opponent;
-    setStatus('劫争禁止！Ko forbidden', true);
-    return;
-  }
-  
-  // Save state for undo
-  const letters = 'ABCDEFGHJKLMNOPQRST';
-  const coord = letters[c] + (boardSize - r);
-  
-  moveHistory.push({
-    board: board.map(row => [...row]),
-    player: currentPlayer,
-    captures: {...captures},
-    ko: koPoint,
-    coord: {r, c},
-    coordStr: coord,
-    captured
-  });
-  
-  // Update captures
-  captures[currentPlayer] += captured;
-  
-  // Update ko
-  koPoint = newKo;
-  lastBoardState = newBoardStr;
-  
-  // Switch player
-  passCount = 0;
-  moveCount++;
-  currentPlayer = opponent;
-  
-  updateUI();
-  render();
-  setStatus(currentPlayer === 1 ? '黑方落子 · Black to play' : '白方落子 · White to play');
-}
 
-function passMove() {
-  if (gameOver) return;
-  
-  const opponent = currentPlayer === 1 ? 2 : 1;
-  const letters = 'ABCDEFGHJKLMNOPQRST';
-  
-  moveHistory.push({
-    board: board.map(row => [...row]),
-    player: currentPlayer,
-    captures: {...captures},
-    ko: koPoint,
-    coord: 'pass',
-    coordStr: 'Pass',
-    captured: 0
-  });
-  
-  // Japanese rule: passing adds a prisoner
-  if (rules === 'japanese' || rules === 'korean') {
-    captures[opponent]++;
+  updateStatus(text) {
+    document.getElementById('status-text').textContent = text;
   }
-  
-  koPoint = null;
-  moveCount++;
-  passCount++;
-  currentPlayer = opponent;
-  
-  if (passCount >= 2) {
-    endGame(false);
-    return;
-  }
-  
-  updateUI();
-  render();
-  setStatus((currentPlayer === 1 ? '黑方落子' : '白方落子') + ' (对方虚手)');
-}
 
-function undoMove() {
-  if (moveHistory.length === 0) return;
-  if (gameOver) gameOver = false;
-  
-  const last = moveHistory.pop();
-  board = last.board;
-  captures = last.captures;
-  koPoint = last.ko;
-  currentPlayer = last.player;
-  passCount = 0;
-  moveCount = Math.max(0, moveCount - 1);
-  
-  if (moveHistory.length > 0) {
-    lastBoardState = moveHistory[moveHistory.length-1].board.map(r=>r.join(',')).join('|');
-  } else {
-    lastBoardState = null;
-  }
-  
-  updateUI();
-  render();
-  setStatus(currentPlayer === 1 ? '黑方落子 · Black to play' : '白方落子 · White to play');
-}
-
-function resignGame() {
-  if (gameOver) return;
-  gameOver = true;
-  clearTimer();
-  const winner = currentPlayer === 1 ? '白方' : '黑方';
-  showModal('投降！', `${currentPlayer === 1 ? '黑方' : '白方'}投降，${winner}获胜！`, '—', '—', winner + '获胜');
-}
-
-// ─── SCORING ──────────────────────────────────────────────────────
-function countScore() {
-  if (rules === 'chinese') {
-    countChineseScore();
-  } else {
-    countJapaneseScore();
-  }
-}
-
-function floodFillTerritory(r, c, visited) {
-  const queue = [[r, c]];
-  const territory = [];
-  const borders = new Set();
-  const key0 = r * boardSize + c;
-  visited.add(key0);
-  
-  while (queue.length > 0) {
-    const [cr, cc] = queue.shift();
-    territory.push([cr, cc]);
-    for (const [nr, nc] of getAdjacentPoints(cr, cc)) {
-      const key = nr * boardSize + nc;
-      if (board[nr][nc] === 0 && !visited.has(key)) {
-        visited.add(key);
-        queue.push([nr, nc]);
-      } else if (board[nr][nc] !== 0) {
-        borders.add(board[nr][nc]);
-      }
+  updateHistory() {
+    const list = document.getElementById('history-list');
+    if (this.game.moveHistory.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--text-secondary);font-size:13px;padding:20px 0;">暂无落子</div>';
+      return;
     }
-  }
-  return { territory, borders };
-}
 
-function countChineseScore() {
-  // Area scoring: territory + stones on board
-  const visited = new Set();
-  let blackScore = 0;
-  let whiteScore = 0;
-  
-  // Count stones
-  for (let r = 0; r < boardSize; r++) {
-    for (let c = 0; c < boardSize; c++) {
-      if (board[r][c] === 1) blackScore++;
-      else if (board[r][c] === 2) whiteScore++;
+    const coordLetters = 'ABCDEFGHJKLMNOPQRST';
+    let html = '';
+    for (let i = 0; i < this.game.moveHistory.length; i++) {
+      const m = this.game.moveHistory[i];
+      const colorClass = m.player === 1 ? 'black' : 'white';
+      const coord = m.pass ? '<span class="move-pass">PASS</span>' :
+        `<span class="move-coord">${coordLetters[m.col]}${this.size - m.row}</span>`;
+      html += `<div class="history-item">
+        <span class="move-num">${i + 1}</span>
+        <span class="move-stone ${colorClass}"></span>
+        ${coord}
+      </div>`;
     }
+    list.innerHTML = html;
+    list.scrollTop = list.scrollHeight;
   }
-  
-  // Count territory
-  for (let r = 0; r < boardSize; r++) {
-    for (let c = 0; c < boardSize; c++) {
-      if (board[r][c] === 0 && !visited.has(r * boardSize + c)) {
-        const {territory, borders} = floodFillTerritory(r, c, visited);
-        if (borders.size === 1) {
-          if (borders.has(1)) blackScore += territory.length;
-          else if (borders.has(2)) whiteScore += territory.length;
-        }
-      }
-    }
-  }
-  
-  const whiteTotal = whiteScore + komi;
-  updateScoreDisplay(blackScore, whiteTotal);
-  endGame(true, blackScore, whiteTotal);
 }
 
-function countJapaneseScore() {
-  // Territory scoring: territory + captures
-  const visited = new Set();
-  let blackTerritory = 0;
-  let whiteTerritory = 0;
-  
-  for (let r = 0; r < boardSize; r++) {
-    for (let c = 0; c < boardSize; c++) {
-      if (board[r][c] === 0 && !visited.has(r * boardSize + c)) {
-        const {territory, borders} = floodFillTerritory(r, c, visited);
-        if (borders.size === 1) {
-          if (borders.has(1)) blackTerritory += territory.length;
-          else if (borders.has(2)) whiteTerritory += territory.length;
-        }
-      }
-    }
-  }
-  
-  const blackScore = blackTerritory + captures[1];
-  const whiteScore = whiteTerritory + captures[2] + komi;
-  updateScoreDisplay(blackScore, whiteScore);
-  endGame(true, blackScore, whiteScore);
-}
-
-function updateScoreDisplay(b, w) {
-  document.getElementById('scoreBlack').textContent = b % 1 === 0 ? b : b.toFixed(1);
-  document.getElementById('scoreWhite').textContent = w % 1 === 0 ? w : w.toFixed(1);
-}
-
-function endGame(scored, blackScore, whiteScore) {
-  gameOver = true;
-  clearTimer();
-  
-  if (!scored) {
-    // Two passes
-    if (rules === 'chinese') countChineseScore();
-    else countJapaneseScore();
-    return;
-  }
-  
-  const winner = blackScore > whiteScore ? '⚫ 黑方胜' : '⚪ 白方胜';
-  const diff = Math.abs(blackScore - whiteScore);
-  const desc = `${winner}，差距 ${diff % 1 === 0 ? diff : diff.toFixed(1)} 目`;
-  
-  const bStr = blackScore % 1 === 0 ? blackScore : blackScore.toFixed(1);
-  const wStr = whiteScore % 1 === 0 ? whiteScore : whiteScore.toFixed(1);
-  
-  showModal('对局结束', rules === 'chinese' ? '数地计分（中国规则）' : '目数计分（日韩规则）',
-    bStr, wStr, desc);
-}
-
-// ─── UI HELPERS ───────────────────────────────────────────────────
-function updateUI() {
-  // Turn indicators
-  document.getElementById('blackIndicator').style.display = currentPlayer === 1 ? 'block' : 'none';
-  document.getElementById('whiteIndicator').style.display = currentPlayer === 2 ? 'block' : 'none';
-  document.getElementById('blackCard').classList.toggle('active-player', currentPlayer === 1);
-  document.getElementById('whiteCard').classList.toggle('active-player', currentPlayer === 2);
-  
-  document.getElementById('blackCaptures').textContent = `提子: ${captures[1]} 枚`;
-  document.getElementById('whiteCaptures').textContent = `提子: ${captures[2]} 枚`;
-  document.getElementById('scoreMoves').textContent = moveCount;
-  document.getElementById('scoreKomi').textContent = komi;
-  
-  // Move list
-  const ml = document.getElementById('moveList');
-  ml.innerHTML = '';
-  moveHistory.forEach((m, i) => {
-    const div = document.createElement('div');
-    div.className = 'move-item';
-    const isBlack = m.player === 1;
-    div.innerHTML = `
-      <span class="move-num">${i+1}</span>
-      <span class="move-dot ${isBlack ? 'b' : 'w'}"></span>
-      <span class="move-coord">${m.coordStr}</span>
-      ${m.captured > 0 ? `<span style="color:var(--rose);font-size:0.68rem">×${m.captured}</span>` : ''}
-    `;
-    ml.appendChild(div);
-  });
-  ml.scrollTop = ml.scrollHeight;
-}
-
-function setStatus(msg, warn = false) {
-  const sb = document.getElementById('statusBar');
-  sb.textContent = msg;
-  sb.className = 'status-bar' + (warn ? ' warning' : '');
-}
-
-function setRules(r) {
-  rules = r;
-  document.querySelectorAll('.rule-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('btn-' + r).classList.add('active');
-  
-  const komiMap = { chinese: 7.5, japanese: 6.5, korean: 6.5 };
-  komi = komiMap[r];
-  document.getElementById('komiInput').value = komi;
-  document.getElementById('scoreKomi').textContent = komi;
-  
-  const texts = {
-    chinese: '<strong>中国规则：</strong><br>· 数地法（地 + 子）<br>· 贴目 7.5<br>· 禁止自杀<br>· 劫争规则',
-    japanese: '<strong>日本规则：</strong><br>· 目数法（地 + 提子）<br>· 贴目 6.5<br>· 禁止自杀<br>· 虚手加提子',
-    korean: '<strong>韩国规则：</strong><br>· 目数法（地 + 提子）<br>· 贴目 6.5<br>· 禁止自杀<br>· 类似日本规则'
-  };
-  document.getElementById('rulesText').innerHTML = texts[r];
-}
-
-function setSize(s) {
-  boardSize = s;
-  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('btn-' + s).classList.add('active');
-  startNewGame();
-}
-
-function startNewGame() {
-  handicap = parseInt(document.getElementById('handicapSelect').value) || 0;
-  komi = parseFloat(document.getElementById('komiInput').value) || 7.5;
-  initBoard();
-  setStatus('黑方落子 · Black to play');
-  document.getElementById('scoreBlack').textContent = '—';
-  document.getElementById('scoreWhite').textContent = '—';
-}
-
-// ─── TIMER ────────────────────────────────────────────────────────
-function startTimer() {
-  timer = 0;
-  timerInterval = setInterval(() => {
-    timer++;
-    const m = Math.floor(timer / 60).toString().padStart(2, '0');
-    const s = (timer % 60).toString().padStart(2, '0');
-    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
-  }, 1000);
-}
-
-function clearTimer() {
-  if (timerInterval) clearInterval(timerInterval);
-  timerInterval = null;
-  document.getElementById('timerLabel').textContent = gameOver ? '对局结束' : '游戏进行中';
-}
-
-// ─── MODAL ────────────────────────────────────────────────────────
-function showModal(title, desc, bScore, wScore, winner) {
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalDesc').textContent = desc;
-  document.getElementById('modalBlack').textContent = bScore;
-  document.getElementById('modalWhite').textContent = wScore;
-  document.getElementById('modalWinner').textContent = winner;
-  document.getElementById('modalOverlay').classList.add('show');
-}
-
-function closeModal() {
-  document.getElementById('modalOverlay').classList.remove('show');
-}
-
-// ─── CANVAS EVENTS ────────────────────────────────────────────────
-function getBoardPos(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = (clientX - rect.left) * scaleX;
-  const y = (clientY - rect.top) * scaleY;
-  const c = Math.round((x - MARGIN) / CELL);
-  const r = Math.round((y - MARGIN) / CELL);
-  if (r >= 0 && r < boardSize && c >= 0 && c < boardSize) return {r, c};
-  return null;
-}
-
-canvas.addEventListener('click', e => {
-  const pos = getBoardPos(e.clientX, e.clientY);
-  if (pos) placeStone(pos.r, pos.c);
-});
-
-canvas.addEventListener('mousemove', e => {
-  const pos = getBoardPos(e.clientX, e.clientY);
-  hoverPos = pos;
-  render();
-});
-
-canvas.addEventListener('mouseleave', () => {
-  hoverPos = null;
-  render();
-});
-
-canvas.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const touch = e.touches[0];
-  const pos = getBoardPos(touch.clientX, touch.clientY);
-  if (pos) placeStone(pos.r, pos.c);
-}, {passive: false});
-
-document.getElementById('modalOverlay').addEventListener('click', e => {
-  if (e.target === document.getElementById('modalOverlay')) closeModal();
-});
-
-// ─── KEYBOARD SHORTCUTS ───────────────────────────────────────────
-document.addEventListener('keydown', e => {
-  if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoMove(); }
-  if (e.key === 'p') passMove();
-  if (e.key === 'Escape') closeModal();
-});
-
-// ─── START ────────────────────────────────────────────────────────
-startNewGame();
+// Initialize
+const app = new GoApp();
 </script>
 </body>
 </html>
